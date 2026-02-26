@@ -18,13 +18,13 @@ import secrets
 import time
 from typing import TYPE_CHECKING, Any, cast
 
-from chip.ChipDeviceCtrl import ChipDeviceController
-from chip.clusters import Attribute, Objects as Clusters
-from chip.clusters.Attribute import AttributeWriteResult, ValueDecodeFailure
-from chip.clusters.ClusterObjects import ALL_ATTRIBUTES, ALL_CLUSTERS, Cluster
-from chip.discovery import DiscoveryType
-from chip.exceptions import ChipStackError
-from chip.native import PyChipError
+from matter.ChipDeviceCtrl import ChipDeviceController
+from matter.clusters import Attribute, Objects as Clusters
+from matter.clusters.Attribute import AttributeWriteResult, ValueDecodeFailure
+from matter.clusters.ClusterObjects import ALL_ATTRIBUTES, ALL_CLUSTERS, Cluster
+from matter.discovery import DiscoveryType
+from matter.exceptions import ChipStackError
+from matter.native import PyChipError
 from zeroconf import (
     BadTypeInNameException,
     DNSQuestionType,

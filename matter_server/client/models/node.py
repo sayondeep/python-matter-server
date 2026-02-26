@@ -7,8 +7,8 @@ from enum import Enum
 import logging
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
-from chip.clusters import Objects as Clusters
-from chip.clusters.ClusterObjects import ALL_ATTRIBUTES, ALL_CLUSTERS
+from matter.clusters import Objects as Clusters
+from matter.clusters.ClusterObjects import ALL_ATTRIBUTES, ALL_CLUSTERS
 
 from matter_server.common.helpers.util import (
     create_attribute_path,

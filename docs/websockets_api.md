@@ -174,7 +174,7 @@ Here is an example of turning on a switch:
 import json
 
 # Import the CHIP clusters
-from chip.clusters import Objects as clusters
+from matter.clusters import Objects as clusters
 
 # Import the ability to turn objects into dictionaries, and vice-versa
 from matter_server.common.helpers.util import dataclass_from_dict,dataclass_to_dict

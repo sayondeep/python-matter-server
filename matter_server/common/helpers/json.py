@@ -3,8 +3,8 @@
 from base64 import b64encode
 from typing import Any
 
-from chip.clusters.Types import Nullable
-from chip.tlv import float32, uint
+from matter.clusters.Types import Nullable
+from matter.tlv import float32, uint
 import orjson
 
 JSON_ENCODE_EXCEPTIONS = (TypeError, ValueError)

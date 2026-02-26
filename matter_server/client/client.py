@@ -7,8 +7,8 @@ import logging
 from typing import TYPE_CHECKING, Any, Final, Self, cast
 import uuid
 
-from chip.clusters import Objects as Clusters
-from chip.clusters.Types import NullValue
+from matter.clusters import Objects as Clusters
+from matter.clusters.Types import NullValue
 
 from matter_server.common.errors import ERROR_MAP, NodeNotExists
 
@@ -52,7 +52,7 @@ if TYPE_CHECKING:
     from types import TracebackType
 
     from aiohttp import ClientSession
-    from chip.clusters.Objects import ClusterCommand
+    from matter.clusters.Objects import ClusterCommand
 
 SUB_WILDCARD: Final = "*"
 

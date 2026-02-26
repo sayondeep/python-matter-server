@@ -6,7 +6,7 @@
 import pathlib
 from typing import Any, Final
 
-from chip.clusters.ClusterObjects import (
+from matter.clusters.ClusterObjects import (
     ALL_ATTRIBUTES as SDK_ALL_ATTRIBUTES,
     ALL_CLUSTERS as SDK_ALL_CLUSTERS,
     Cluster,

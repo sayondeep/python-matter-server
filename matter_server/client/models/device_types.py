@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import typing
 
-from chip.clusters import Objects as all_clusters
+from matter.clusters import Objects as all_clusters
 
 ALL_TYPES: dict[int, type["DeviceType"]] = {}
 

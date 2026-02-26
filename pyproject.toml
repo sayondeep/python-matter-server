@@ -19,7 +19,7 @@ dependencies = [
   "aiorun",
   "coloredlogs",
   "orjson",
-  "home-assistant-chip-clusters==2025.7.0",
+  "home-assistant-matter-clusters>=2025.7.0",
 ]
 description = "Open Home Foundation Matter Server"
 license = {text = "Apache-2.0"}
@@ -38,7 +38,7 @@ server = [
   "cryptography==46.0.5",
   "orjson==3.11.7",
   "zeroconf==0.148.0",
-  "home-assistant-chip-core==2025.7.0",
+  "home-assistant-matter-core>=2025.7.0",
 ]
 test = [
   "aioresponses==0.7.8",
@@ -60,7 +60,7 @@ test = [
 matter-server = "matter_server.server.__main__:main"
 
 [tool.codespell]
-ignore-words-list = "requestor"
+ignore-words-list = "requestor,PASE"
 skip = "dashboard/package-lock.json,tests/fixtures/nodes/lighting-example-app.json,dashboard/src/client/models/descriptions.ts"
 
 [tool.setuptools]

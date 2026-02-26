@@ -14,10 +14,10 @@ from urllib.parse import unquote, urlparse
 
 from aiohttp import ClientError, ClientSession
 from aiohttp.client_exceptions import InvalidURL
-from chip.clusters import Attribute, Objects as Clusters, Types
-from chip.discovery import FilterType
-from chip.exceptions import ChipStackError
-from chip.interaction_model import Status
+from matter.clusters import Attribute, Objects as Clusters, Types
+from matter.discovery import FilterType
+from matter.exceptions import ChipStackError
+from matter.interaction_model import Status
 
 from matter_server.common.errors import UpdateError
 from matter_server.common.helpers.util import (

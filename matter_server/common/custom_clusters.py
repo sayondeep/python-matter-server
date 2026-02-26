@@ -5,15 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar
 
-from chip import ChipUtility
-from chip.clusters.ClusterObjects import (
+from matter import ChipUtility
+from matter.clusters.ClusterObjects import (
     Cluster,
     ClusterAttributeDescriptor,
     ClusterObjectDescriptor,
     ClusterObjectFieldDescriptor,
 )
-from chip.clusters.Objects import BasicInformation, ElectricalPowerMeasurement
-from chip.tlv import float32, uint
+from matter.clusters.Objects import BasicInformation, ElectricalPowerMeasurement
+from matter.tlv import float32, uint
 
 from matter_server.common.helpers.util import (
     create_attribute_path_from_attribute,

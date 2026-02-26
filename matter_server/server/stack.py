@@ -4,22 +4,23 @@ import logging
 import os
 from typing import TYPE_CHECKING
 
-import chip.CertificateAuthority
-from chip.ChipStack import ChipStack
-import chip.logging
-from chip.logging import (
+import matter.CertificateAuthority
+from matter.ChipStack import ChipStack
+import matter.logging
+from matter.logging import (
     LOG_CATEGORY_AUTOMATION,
     LOG_CATEGORY_DETAIL,
     LOG_CATEGORY_ERROR,
     LOG_CATEGORY_NONE,
     LOG_CATEGORY_PROGRESS,
 )
-from chip.logging.library_handle import _GetLoggingLibraryHandle
-from chip.logging.types import LogRedirectCallback_t
-import chip.native
+from matter.logging.library_handle import _GetLoggingLibraryHandle
+from matter.logging.types import LogRedirectCallback_t
+import matter.native
+from matter.storage import PersistentStorageJSON
 
 if TYPE_CHECKING:
-    from chip.FabricAdmin import FabricAdmin
+    from matter.FabricAdmin import FabricAdmin
 
     from .server import MatterServer
 
@@ -40,7 +41,7 @@ def _redirect_to_python_logging(
     module = raw_module.decode("utf-8")
     message = raw_message.decode("utf-8")
 
-    logger = logging.getLogger(f"chip.native.{module}")
+    logger = logging.getLogger(f"matter.native.{module}")
 
     # All logs are expected to have some reasonable category. This treats
     # unknown/None as critical.
@@ -77,7 +78,7 @@ def init_logging(category: str) -> None:
     logging.addLevelName(CHIP_PROGRESS, "CHIP_PROGRESS")
     logging.addLevelName(CHIP_DETAIL, "CHIP_DETAIL")
     logging.addLevelName(CHIP_AUTOMATION, "CHIP_AUTOMATION")
-    logging.getLogger("chip.native").setLevel(CHIP_AUTOMATION)
+    logging.getLogger("matter.native").setLevel(CHIP_AUTOMATION)
 
     # We can't setup logging here yet as the stack needs to be
     # initialized first!
@@ -105,7 +106,9 @@ class MatterStack:
         )
         # give the fake adapter id of 999 to disable bluetooth
         # because None means use the default adapter
-        chip.native.Init(999 if bluetooth_adapter_id is None else bluetooth_adapter_id)
+        matter.native.Init(
+            999 if bluetooth_adapter_id is None else bluetooth_adapter_id
+        )
 
         # Initialize logging after stack init!
         # See: https://github.com/project-chip/connectedhomeip/issues/20233
@@ -113,18 +116,21 @@ class MatterStack:
         handle.pychip_logging_set_callback(_redirect_to_python_logging)
 
         # Handle log level selection on SDK level
-        chip.logging.SetLogFilter(_category_num)
+        matter.logging.SetLogFilter(_category_num)
 
         if not enable_server_interactions:
             self.logger.warning("Initializing stack with server interactions disabled!")
+
+        # Create PersistentStorage object from file path
+        persistent_storage = PersistentStorageJSON(storage_file)
         self._chip_stack = ChipStack(
-            persistentStoragePath=storage_file,
+            persistentStorage=persistent_storage,
             enableServerInteractions=enable_server_interactions,
         )
 
         # Initialize Certificate Authority Manager
         # yeah this is a bit weird just to prevent a circular import in the underlying SDK
-        self.certificate_authority_manager: chip.CertificateAuthority.CertificateAuthorityManager = chip.CertificateAuthority.CertificateAuthorityManager(
+        self.certificate_authority_manager: matter.CertificateAuthority.CertificateAuthorityManager = matter.CertificateAuthority.CertificateAuthorityManager(
             chipStack=self._chip_stack
         )
         self.certificate_authority_manager.LoadAuthoritiesFromStorage()

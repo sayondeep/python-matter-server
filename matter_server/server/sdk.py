@@ -13,10 +13,10 @@ import logging
 import time
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
-from chip.clusters import Attribute, Objects as Clusters
-from chip.clusters.Attribute import AttributeWriteResult
-from chip.discovery import FilterType
-from chip.exceptions import ChipStackError
+from matter.clusters import Attribute, Objects as Clusters
+from matter.clusters.Attribute import AttributeWriteResult
+from matter.discovery import FilterType
+from matter.exceptions import ChipStackError
 
 from ..common.errors import (
     NodeNotResolving,
@@ -27,13 +27,13 @@ if TYPE_CHECKING:
     from concurrent.futures import ThreadPoolExecutor
     from pathlib import Path
 
-    from chip.ChipDeviceCtrl import (
+    from matter.ChipDeviceCtrl import (
         ChipDeviceController,
         CommissioningParameters,
         DeviceProxyWrapper,
     )
-    from chip.discovery import DiscoveryType
-    from chip.native import PyChipError
+    from matter.discovery import DiscoveryType
+    from matter.native import PyChipError
 
     from .server import MatterServer
 
@@ -132,7 +132,7 @@ class ChipDeviceControllerWrapper:
             int,
             await self._chip_controller.CommissionWithCode(
                 setupPayload=setup_payload,
-                nodeid=node_id,
+                nodeId=node_id,
                 discoveryType=discovery_type,
             ),
         )
@@ -159,13 +159,16 @@ class ChipDeviceControllerWrapper:
         self, node_id: int, setup_pin_code: int, ip_addr: str
     ) -> int:
         """Commission a device using an IP address."""
+        # Establish PASE session first, then commission
+        await self._chip_controller.EstablishPASESessionIP(
+            ipaddr=ip_addr,
+            setupPinCode=setup_pin_code,
+            nodeId=node_id,
+        )
+        # Now commission the device
         return cast(
             int,
-            await self._chip_controller.CommissionIP(
-                nodeid=node_id,
-                setupPinCode=setup_pin_code,
-                ipaddr=ip_addr,
-            ),
+            await self._chip_controller.Commission(nodeId=node_id),
         )
 
     async def set_wifi_credentials(self, ssid: str, credentials: str) -> None:
@@ -189,7 +192,7 @@ class ChipDeviceControllerWrapper:
         Tries to look up the device attached to our controller with the given
         remote node id and ask it to remove Fabric.
         """
-        return await self._chip_controller.UnpairDevice(nodeid=node_id)
+        return await self._chip_controller.UnpairDevice(nodeId=node_id)
 
     async def open_commissioning_window(
         self,
@@ -202,7 +205,7 @@ class ChipDeviceControllerWrapper:
         """Open a commissioning window to commission a device present on this controller to another."""
         async with self._get_node_lock(node_id):
             return await self._chip_controller.OpenCommissioningWindow(
-                nodeid=node_id,
+                nodeId=node_id,
                 timeout=timeout,
                 iteration=iteration,
                 discriminator=discriminator,
@@ -271,7 +274,7 @@ class ChipDeviceControllerWrapper:
         """Read an attribute on a node."""
         async with self._get_node_lock(node_id):
             result = await self._chip_controller.Read(
-                nodeid=node_id,
+                nodeId=node_id,
                 attributes=attributes,
                 events=events,
                 returnClusterObject=return_cluster_objects,
@@ -306,7 +309,7 @@ class ChipDeviceControllerWrapper:
         """Send a command to a Matter node/device."""
         async with self._get_node_lock(node_id):
             return await self._chip_controller.SendCommand(
-                nodeid=node_id,
+                nodeId=node_id,
                 endpoint=endpoint_id,
                 payload=command,
                 responseType=response_type,
@@ -334,7 +337,7 @@ class ChipDeviceControllerWrapper:
             # this function should handle the exception in any case, as the Read
             # below might raise such exceptions too.
             device = await self._chip_controller.GetConnectedDevice(
-                nodeid=node_id,
+                nodeId=node_id,
                 allowPASE=False,
                 timeoutMs=None,
             )
@@ -358,7 +361,7 @@ class ChipDeviceControllerWrapper:
         """Write an attribute on a target node."""
         async with self._get_node_lock(node_id):
             result = await self._chip_controller.WriteAttribute(
-                nodeid=node_id,
+                nodeId=node_id,
                 attributes=attributes,
             )
         return cast(list[AttributeWriteResult], result)
@@ -366,7 +369,7 @@ class ChipDeviceControllerWrapper:
     async def get_address_and_port(self, node_id: int) -> str:
         """Get the address and port of a node."""
         return await self._call_sdk(
-            self._chip_controller.GetAddressAndPort, nodeid=node_id
+            self._chip_controller.GetAddressAndPort, nodeId=node_id
         )
 
     async def find_or_establish_case_session(
@@ -390,7 +393,7 @@ class ChipDeviceControllerWrapper:
                 time_start = time.time()
                 async with self._get_node_lock(node_id):
                     return await self._chip_controller.GetConnectedDevice(
-                        nodeid=node_id,
+                        nodeId=node_id,
                         allowPASE=False,
                         timeoutMs=None,
                     )

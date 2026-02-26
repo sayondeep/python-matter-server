@@ -5,7 +5,7 @@ import datetime
 from enum import Enum, IntEnum
 from typing import Union
 
-from chip.clusters.Types import Nullable, NullValue
+from matter.clusters.Types import Nullable, NullValue
 import pytest
 
 from matter_server.common.helpers.util import dataclass_from_dict, parse_value

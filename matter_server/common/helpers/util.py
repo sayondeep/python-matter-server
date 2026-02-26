@@ -25,20 +25,21 @@ from typing import (
     get_type_hints,
 )
 
-from chip.clusters.Types import Nullable, NullValue
-from chip.tlv import float32, uint
+from matter.clusters.Types import Nullable, NullValue
+from matter.tlv import float32, uint
 
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
-    from chip.clusters.ClusterObjects import (
+    from matter.clusters.ClusterObjects import (
         ClusterAttributeDescriptor,
         ClusterObjectDescriptor,
     )
 
     _T = TypeVar("_T", bound=DataclassInstance)
 
-CHIP_CLUSTERS_PKG_NAME = "home-assistant-chip-clusters"
-CHIP_CORE_PKG_NAME = "home-assistant-chip-core"
+# Package name constants for Matter SDK wheels
+CHIP_CLUSTERS_PKG_NAME = "home-assistant-matter-clusters"
+CHIP_CORE_PKG_NAME = "home-assistant-matter-core"
 
 cached_fields = cache(fields)
 cached_type_hints = cache(get_type_hints)
@@ -319,13 +320,13 @@ def package_version(pkg_name: str) -> str:
 
 @cache
 def chip_clusters_version() -> str:
-    """Return the version of the CHIP SDK (clusters package) that is installed."""
+    """Return the version of the Matter SDK (clusters package) that is installed."""
     return package_version(CHIP_CLUSTERS_PKG_NAME)
 
 
 @cache
 def chip_core_version() -> str:
-    """Return the version of the CHIP SDK (core package) that is installed."""
+    """Return the version of the Matter SDK (core package) that is installed."""
     if platform.system() == "Darwin":
         # TODO: Fix this once we can install our own wheels on macos.
         return chip_clusters_version()
