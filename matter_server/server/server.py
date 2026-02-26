@@ -40,6 +40,7 @@ from .device_controller import MatterDeviceController
 from .stack import MatterStack
 from .storage import StorageController
 from .vendor_info import VendorInfo
+from .webrtc import WebRTCRequestorHandler, create_webrtc_handler
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -143,6 +144,8 @@ class MatterServer:
         self.command_handlers: dict[str, APICommandHandler] = {}
         self._device_controller: MatterDeviceController | None = None
         self._subscribers: set[EventCallBackType] = set()
+        # Create WebRTC Requestor handler for camera support
+        self._webrtc_handler: WebRTCRequestorHandler = create_webrtc_handler(self)
         if MIN_SCHEMA_VERSION > SCHEMA_VERSION:
             raise RuntimeError(
                 "Minimum supported schema version can't be higher than current schema version."
@@ -170,6 +173,10 @@ class MatterServer:
         self.loop = asyncio.get_running_loop()
         self.loop.set_exception_handler(_global_loop_exception_handler)
         self.loop.set_debug(os.environ.get("PYTHONDEBUG", "") != "")
+
+        # Initialize WebRTC Requestor server (for camera support)
+        # Must be done after the Matter stack is initialized
+        self._webrtc_handler.initialize(self.loop)
 
         # (re)fetch all PAA certificates once at startup
         # NOTE: this must be done before initializing the controller
@@ -229,6 +236,7 @@ class MatterServer:
         await self.app.cleanup()
         await self.device_controller.stop()
         await self.storage.stop()
+        self._webrtc_handler.shutdown()
         self.stack.shutdown()
         self.logger.debug("Cleanup complete")
 

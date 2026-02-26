@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime  # noqa: TC003
+from datetime import datetime
 from enum import Enum, StrEnum
 from typing import Any
 
@@ -23,6 +23,7 @@ class EventType(Enum):
     SERVER_INFO_UPDATED = "server_info_updated"
     ENDPOINT_ADDED = "endpoint_added"
     ENDPOINT_REMOVED = "endpoint_removed"
+    WEBRTC_CALLBACK = "webrtc_callback"
 
 
 class APICommand(StrEnum):
@@ -53,6 +54,7 @@ class APICommand(StrEnum):
     SET_DEFAULT_FABRIC_LABEL = "set_default_fabric_label"
     SET_ACL_ENTRY = "set_acl_entry"
     SET_NODE_BINDING = "set_node_binding"
+    SEND_WEBRTC_PROVIDER_COMMAND = "send_webrtc_provider_command"
 
 
 EventCallBackType = Callable[[EventType, Any], None]
@@ -105,6 +107,19 @@ class MatterNodeEvent:
     timestamp: int
     timestamp_type: int
     data: dict[str, Any] | None
+
+
+@dataclass
+class WebRTCCallbackData:
+    """Data for WebRTC callback events from the WebRTCTransportRequestor server.
+
+    These events are emitted when the camera device sends WebRTC signaling
+    callbacks (Answer, ICECandidates, End) to the controller.
+    """
+
+    event_type: str  # "offer", "answer", "ice_candidates", "end"
+    webrtc_session_id: int
+    data: dict[str, Any] | None = None
 
 
 @dataclass

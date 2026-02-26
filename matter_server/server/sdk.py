@@ -61,6 +61,7 @@ class ChipDeviceControllerWrapper:
 
         self._node_lock: dict[int, asyncio.Lock] = {}
         self._subscriptions: dict[int, Attribute.SubscriptionTransaction] = {}
+        self._webrtc_provider_cmd: Any = None  # Lazy-init WebRTCProviderCommand
 
         # Instantiate the underlying ChipDeviceController instance on the Fabric
         self._chip_controller = self.server.stack.fabric_admin.NewController(
@@ -108,6 +109,11 @@ class ChipDeviceControllerWrapper:
         """Return a logger for a specific node."""
         return logging.LoggerAdapter(logger, {"node": node_id})
 
+    @property
+    def fabric_index(self) -> int:
+        """Return the controller's fabric index."""
+        return int(self._chip_controller._fabricIndex)  # pylint: disable=protected-access
+
     async def get_compressed_fabric_id(self) -> int:
         """Get the compressed fabric id."""
         return await self._call_sdk(self._chip_controller.GetCompressedFabricId)
@@ -118,6 +124,28 @@ class ChipDeviceControllerWrapper:
         for sub in self._subscriptions.values():
             await self._call_sdk(sub.Shutdown)
         self._subscriptions = {}
+
+        # Destroy the WebRTC provider command on the chip thread to avoid
+        # ~CommandSender assertChipStackLockedByCurrentThread crash.
+        if self._webrtc_provider_cmd is not None:
+            import builtins
+
+            webrtc_cmd = self._webrtc_provider_cmd
+            self._webrtc_provider_cmd = None
+            try:
+                # prevent __del__ from also calling destroy
+                handle = webrtc_cmd._handle  # pylint: disable=protected-access
+                webrtc_cmd._handle = None  # pylint: disable=protected-access
+                from matter.webrtc.library_handle import get_webrtc_provider_handle
+
+                lib = get_webrtc_provider_handle()
+                chip_stack = getattr(builtins, "chipStack", None)
+                if chip_stack is not None:
+                    await chip_stack.CallAsyncWithResult(
+                        lambda: lib.pychip_webrtc_provider_client_destroy(handle)
+                    )
+            except Exception:
+                LOGGER.debug("Error destroying WebRTC provider command", exc_info=True)
 
         await self._call_sdk(self._chip_controller.Shutdown)
 
@@ -305,8 +333,15 @@ class ChipDeviceControllerWrapper:
         response_type: Any | None = None,
         timed_request_timeout_ms: int | None = None,
         interaction_timeout_ms: int | None = None,
+        payload_capability: int | None = None,
     ) -> Any:
         """Send a command to a Matter node/device."""
+        from matter.ChipDeviceCtrl import TransportPayloadCapability
+
+        # Default to MRP_PAYLOAD if not specified
+        if payload_capability is None:
+            payload_capability = TransportPayloadCapability.MRP_PAYLOAD
+
         async with self._get_node_lock(node_id):
             return await self._chip_controller.SendCommand(
                 nodeId=node_id,
@@ -315,7 +350,39 @@ class ChipDeviceControllerWrapper:
                 responseType=response_type,
                 timedRequestTimeoutMs=timed_request_timeout_ms,
                 interactionTimeoutMs=interaction_timeout_ms,
+                payloadCapability=payload_capability,
             )
+
+    async def send_webrtc_provider_command(
+        self,
+        node_id: int,
+        endpoint_id: int,
+        command: Any,
+    ) -> Any:
+        """Send a WebRTC Provider command using the native WebRTCProviderClient.
+
+        This uses the SDK's WebRTCProviderCommand class which sends ProvideOffer
+        or SolicitOffer commands through a dedicated C++ path. Crucially, the C++
+        response handler calls UpsertSession() on the WebRTCTransportRequestor
+        server *before* returning to Python, ensuring that when the camera sends
+        Answer/ICECandidates callbacks the session is already registered and the
+        NOT_FOUND error is avoided.
+
+        IMPORTANT: The WebRTCProviderCommand instance is kept alive as a long-lived
+        attribute to avoid a race condition. The C++ CommandSender destructor asserts
+        chip stack lock, but if the Python object is GC'd on the asyncio thread right
+        after the future resolves (before OnDone resets mCommandSender on the chip
+        thread), the destructor fires on the wrong thread and crashes.
+        """
+        if self._webrtc_provider_cmd is None:
+            from matter.webrtc.command import WebRTCProviderCommand
+
+            self._webrtc_provider_cmd = WebRTCProviderCommand()
+
+        self._webrtc_provider_cmd.init(node_id, self.fabric_index, endpoint_id)
+        return await self._webrtc_provider_cmd.send_webrtc_provider_command(
+            endpoint_id, command
+        )
 
     async def read(
         self,

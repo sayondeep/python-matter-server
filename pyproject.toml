@@ -19,7 +19,7 @@ dependencies = [
   "aiorun",
   "coloredlogs",
   "orjson",
-  "home-assistant-matter-clusters>=2025.7.0",
+  "home-assistant-matter-clusters>=2025.7.0.dev0",
 ]
 description = "Open Home Foundation Matter Server"
 license = {text = "Apache-2.0"}
@@ -38,7 +38,7 @@ server = [
   "cryptography==46.0.5",
   "orjson==3.11.7",
   "zeroconf==0.148.0",
-  "home-assistant-matter-core>=2025.7.0",
+  "home-assistant-matter-core>=2025.7.0.dev0",
 ]
 test = [
   "aioresponses==0.7.8",
@@ -100,6 +100,7 @@ warn_unused_ignores = true
 [tool.pylint.MAIN]
 extension-pkg-allow-list = [
   "chip.*",
+  "matter.*",
   "orjson",
 ]
 ignore-paths = [
@@ -128,6 +129,9 @@ disable = [
   "isinstance-second-argument-not-valid-type", # conflict with ruff
   "fixme", # we're still developing
   "too-few-public-methods", # unavoidable
+  "import-outside-toplevel", # lazy imports for Matter SDK modules
+  "broad-exception-caught", # needed for resilient SDK error handling
+  "global-statement", # singleton pattern in webrtc handler
 ]
 
 [tool.pylint.SIMILARITIES]
@@ -220,6 +224,9 @@ ignore = [
   "PLR0911", # TEMPORARY DISABLED
   "PLR0912", # TEMPORARY DISABLED
   "SLF001", # TEMPORARY DISABLED
+  "PLC0415", # Lazy imports for Matter SDK modules loaded after stack init
+  "BLE001", # Broad exception catching needed for resilient SDK error handling
+  "TC003", # Runtime-optional imports used in annotations with __future__.annotations
   "RUF010", # TEMPORARY DISABLED
   "TRY300", # TEMPORARY DISABLED
   "PTH118", # TEMPORARY DISABLED

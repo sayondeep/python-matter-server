@@ -695,6 +695,7 @@ class MatterDeviceController:
         response_type: Any | None = None,
         timed_request_timeout_ms: int | None = None,
         interaction_timeout_ms: int | None = None,
+        payload_capability: int | None = None,
     ) -> Any:
         """Send a command to a Matter node/device."""
         if (node := self._nodes.get(node_id)) is None or not node.available:
@@ -714,6 +715,17 @@ class MatterDeviceController:
                 command,
             )
             return None
+        # response_type must be a class (or None) for the SDK's issubclass() check.
+        # When sent over the WebSocket, class references get serialized to non-class
+        # values (dicts/strings), so we discard any non-class response_type to prevent
+        # "issubclass() arg 1 must be a class" errors.
+        if response_type is not None and not isinstance(response_type, type):
+            LOGGER.debug(
+                "Discarding non-class response_type %s for command %s",
+                type(response_type).__name__,
+                command_name,
+            )
+            response_type = None
         return await self._chip_device_controller.send_command(
             node_id,
             endpoint_id,
@@ -721,6 +733,39 @@ class MatterDeviceController:
             response_type,
             timed_request_timeout_ms,
             interaction_timeout_ms,
+            payload_capability,
+        )
+
+    @api_command(APICommand.SEND_WEBRTC_PROVIDER_COMMAND)
+    async def send_webrtc_provider_command(
+        self,
+        node_id: int,
+        endpoint_id: int,
+        cluster_id: int,
+        command_name: str,
+        payload: dict,
+    ) -> Any:
+        """Send a WebRTC Provider command (ProvideOffer/SolicitOffer) to a camera.
+
+        This uses the SDK's native WebRTCProviderClient which handles the response
+        in C++ to properly register the WebRTC session in the WebRTCTransportRequestor
+        server via UpsertSession(). This prevents NOT_FOUND errors when the camera
+        sends Answer/ICECandidates callbacks back to the controller.
+        """
+        if (node := self._nodes.get(node_id)) is None or not node.available:
+            raise NodeNotReady(f"Node {node_id} is not (yet) available.")
+        cluster_cls: Cluster = ALL_CLUSTERS[cluster_id]
+        command_cls = getattr(cluster_cls.Commands, command_name)
+        command = dataclass_from_dict(command_cls, payload, allow_sdk_types=True)
+        if node_id >= TEST_NODE_START:
+            LOGGER.debug(
+                "send_webrtc_provider_command called for test node %s", node_id
+            )
+            return None
+        return await self._chip_device_controller.send_webrtc_provider_command(
+            node_id,
+            endpoint_id,
+            command,
         )
 
     @api_command(APICommand.READ_ATTRIBUTE)

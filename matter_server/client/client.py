@@ -450,6 +450,7 @@ class MatterClient:
         response_type: Any | None = None,
         timed_request_timeout_ms: int | None = None,
         interaction_timeout_ms: int | None = None,
+        payload_capability: int | None = None,
     ) -> Any:
         """Send a command to a Matter node/device."""
         try:
@@ -467,6 +468,32 @@ class MatterClient:
             response_type=response_type,
             timed_request_timeout_ms=timed_request_timeout_ms,
             interaction_timeout_ms=interaction_timeout_ms,
+            payload_capability=payload_capability,
+        )
+
+    async def send_webrtc_provider_command(
+        self,
+        node_id: int,
+        endpoint_id: int,
+        command: ClusterCommand,
+    ) -> Any:
+        """Send a WebRTC Provider command (ProvideOffer/SolicitOffer) to a camera.
+
+        This uses the SDK's native WebRTCProviderClient which handles the response
+        in C++ to properly register the WebRTC session in the WebRTCTransportRequestor
+        server, preventing NOT_FOUND errors on Answer/ICECandidates callbacks.
+        """
+        try:
+            command_name = command.__class__.__name__
+        except AttributeError:
+            command_name = command.__name__
+        return await self.send_command(
+            APICommand.SEND_WEBRTC_PROVIDER_COMMAND,
+            node_id=node_id,
+            endpoint_id=endpoint_id,
+            cluster_id=command.cluster_id,
+            command_name=command_name,
+            payload=dataclass_to_dict(command),
         )
 
     async def read_attribute(
