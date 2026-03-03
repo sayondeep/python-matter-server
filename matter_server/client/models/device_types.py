@@ -950,3 +950,32 @@ class BatteryStorage(DeviceType, device_type=0x0018):
         all_clusters.Descriptor,
         all_clusters.Identify,
     }
+
+
+class Camera(DeviceType, device_type=0x0142):
+    """Camera."""
+
+    clusters = {
+        all_clusters.Descriptor,
+        all_clusters.Identify,
+        all_clusters.WebRTCTransportProvider,
+    }
+
+
+class VideoDoorbell(DeviceType, device_type=0x0143):
+    """Video Doorbell."""
+
+    clusters = {
+        all_clusters.Descriptor,
+    }
+
+
+class Doorbell(DeviceType, device_type=0x0148):
+    """Doorbell."""
+
+    clusters = {
+        all_clusters.Descriptor,
+        all_clusters.Identify,
+        all_clusters.Switch,
+        all_clusters.Chime,
+    }
