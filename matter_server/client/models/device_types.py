@@ -979,3 +979,13 @@ class Doorbell(DeviceType, device_type=0x0148):
         all_clusters.Switch,
         all_clusters.Chime,
     }
+
+
+class Chime(DeviceType, device_type=0x0146):
+    """Chime."""
+
+    clusters = {
+        all_clusters.Descriptor,
+        all_clusters.Identify,
+        all_clusters.Chime,
+    }
