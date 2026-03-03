@@ -62,6 +62,9 @@ class ChipDeviceControllerWrapper:
         self._node_lock: dict[int, asyncio.Lock] = {}
         self._subscriptions: dict[int, Attribute.SubscriptionTransaction] = {}
         self._webrtc_provider_cmd: Any = None  # Lazy-init WebRTCProviderCommand
+        self._webrtc_provider_lock = (
+            asyncio.Lock()
+        )  # Serialize access to WebRTCProviderCommand
 
         # Instantiate the underlying ChipDeviceController instance on the Fabric
         self._chip_controller = self.server.stack.fabric_admin.NewController(
@@ -373,16 +376,22 @@ class ChipDeviceControllerWrapper:
         chip stack lock, but if the Python object is GC'd on the asyncio thread right
         after the future resolves (before OnDone resets mCommandSender on the chip
         thread), the destructor fires on the wrong thread and crashes.
+
+        The WebRTCTransportProviderClient C++ implementation only allows one command
+        at a time (state machine: Idle -> Connecting -> Idle). Concurrent calls will
+        fail with CHIP_ERROR_INCORRECT_STATE. We serialize access using an asyncio
+        lock to prevent this.
         """
-        if self._webrtc_provider_cmd is None:
-            from matter.webrtc.command import WebRTCProviderCommand
+        async with self._webrtc_provider_lock:
+            if self._webrtc_provider_cmd is None:
+                from matter.webrtc.command import WebRTCProviderCommand
 
-            self._webrtc_provider_cmd = WebRTCProviderCommand()
+                self._webrtc_provider_cmd = WebRTCProviderCommand()
 
-        self._webrtc_provider_cmd.init(node_id, self.fabric_index, endpoint_id)
-        return await self._webrtc_provider_cmd.send_webrtc_provider_command(
-            endpoint_id, command
-        )
+            self._webrtc_provider_cmd.init(node_id, self.fabric_index, endpoint_id)
+            return await self._webrtc_provider_cmd.send_webrtc_provider_command(
+                endpoint_id, command
+            )
 
     async def read(
         self,
